@@ -1,0 +1,363 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Kalkulator Pro + KECV</title>
+    <style>
+        :root {
+            --bg-color: #1e1e24;
+            --calc-bg: #2b2b36;
+            --display-bg: #1a1a20;
+            --text-main: #ffffff;
+            --text-secondary: #a0a0b0;
+            --btn-bg: #3a3a45;
+            --btn-hover: #4a4a55;
+            --accent-color: #ff9f1c; /* Warna oranye untuk operator */
+            --kecv-color: #2ec4b6;   /* Warna khusus untuk tombol KECV */
+            --danger-color: #e71d36;
+        }
+
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+        }
+
+        body {
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+            background-color: var(--bg-color);
+            color: var(--text-main);
+        }
+
+        .calculator-container {
+            width: 100%;
+            max-width: 360px;
+            background-color: var(--calc-bg);
+            border-radius: 20px;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.5);
+            padding: 20px;
+            display: flex;
+            flex-direction: column;
+            gap: 15px;
+        }
+
+        /* Header / Layar */
+        .display-screen {
+            background-color: var(--display-bg);
+            border-radius: 15px;
+            padding: 20px;
+            text-align: right;
+            display: flex;
+            flex-direction: column;
+            justify-content: flex-end;
+            height: 100px;
+            margin-bottom: 10px;
+            box-shadow: inset 0 2px 5px rgba(0,0,0,0.3);
+        }
+
+        .previous-operand {
+            color: var(--text-secondary);
+            font-size: 0.9rem;
+            min-height: 1.2rem;
+            overflow: hidden;
+            text-overflow: ellipsis;
+        }
+
+        .current-operand {
+            color: var(--text-main);
+            font-size: 2.5rem;
+            font-weight: bold;
+            word-wrap: break-word;
+            word-break: break-all;
+        }
+
+        /* Grid Tombol */
+        .buttons-grid {
+            display: grid;
+            grid-template-columns: repeat(4, 1fr);
+            gap: 12px;
+        }
+
+        button {
+            border: none;
+            outline: none;
+            padding: 20px;
+            font-size: 1.2rem;
+            border-radius: 12px;
+            cursor: pointer;
+            background-color: var(--btn-bg);
+            color: var(--text-main);
+            transition: all 0.1s ease;
+            user-select: none;
+            font-weight: 600;
+        }
+
+        button:active {
+            transform: scale(0.95);
+        }
+
+        button:hover {
+            background-color: var(--btn-hover);
+        }
+
+        /* Warna Khusus Tombol */
+        .span-two {
+            grid-column: span 2;
+        }
+
+        .btn-op {
+            background-color: var(--accent-color);
+            color: #fff;
+        }
+        .btn-op:hover {
+            filter: brightness(1.1);
+        }
+
+        .btn-clear {
+            background-color: var(--danger-color);
+            color: white;
+        }
+
+        .btn-kecv {
+            background-color: var(--kecv-color);
+            color: #fff;
+            font-size: 1rem;
+            font-weight: bold;
+            text-transform: uppercase;
+        }
+        
+        .btn-kecv:hover {
+            box-shadow: 0 0 10px var(--kecv-color);
+        }
+
+        /* Feedback Pesan (Toast) */
+        .toast {
+            visibility: hidden;
+            min-width: 200px;
+            background-color: #333;
+            color: #fff;
+            text-align: center;
+            border-radius: 8px;
+            padding: 12px;
+            position: fixed;
+            z-index: 1;
+            bottom: 30px;
+            left: 50%;
+            transform: translateX(-50%);
+            font-size: 14px;
+            opacity: 0;
+            transition: opacity 0.3s, bottom 0.3s;
+        }
+
+        .toast.show {
+            visibility: visible;
+            opacity: 1;
+            bottom: 50px;
+        }
+    </style>
+</head>
+<body>
+
+    <div class="calculator-container">
+        <!-- Layar Tampilan -->
+        <div class="display-screen">
+            <div class="previous-operand" id="previous-operand"></div>
+            <div class="current-operand" id="current-operand">0</div>
+        </div>
+
+        <!-- Tombol-tombol -->
+        <div class="buttons-grid">
+            <button class="btn-clear span-two" onclick="calculator.clear()">AC</button>
+            <button onclick="calculator.delete()">DEL</button>
+            <button class="btn-op" onclick="calculator.chooseOperation('÷')">÷</button>
+            
+            <button onclick="calculator.appendNumber('7')">7</button>
+            <button onclick="calculator.appendNumber('8')">8</button>
+            <button onclick="calculator.appendNumber('9')">9</button>
+            <button class="btn-op" onclick="calculator.chooseOperation('*')">×</button>
+            
+            <button onclick="calculator.appendNumber('4')">4</button>
+            <button onclick="calculator.appendNumber('5')">5</button>
+            <button onclick="calculator.appendNumber('6')">6</button>
+            <button class="btn-op" onclick="calculator.chooseOperation('-')">-</button>
+            
+            <button onclick="calculator.appendNumber('1')">1</button>
+            <button onclick="calculator.appendNumber('2')">2</button>
+            <button onclick="calculator.appendNumber('3')">3</button>
+            <button class="btn-op" onclick="calculator.chooseOperation('+')">+</button>
+            
+            <!-- Tombol KECV (Fitur Kustom) -->
+            <button class="btn-kecv" onclick="calculator.runKecvFeature()">KECV</button>
+            
+            <button onclick="calculator.appendNumber('0')">0</button>
+            <button onclick="calculator.appendNumber('.')">.</button>
+            <button class="btn-op" onclick="calculator.compute()">=</button>
+        </div>
+    </div>
+
+    <!-- Elemen Toast untuk Pesan -->
+    <div id="toast" class="toast">Pesan KECV</div>
+
+    <script>
+        class Calculator {
+            constructor(previousOperandTextElement, currentOperandTextElement) {
+                this.previousOperandTextElement = previousOperandTextElement;
+                this.currentOperandTextElement = currentOperandTextElement;
+                this.clear();
+            }
+
+            clear() {
+                this.currentOperand = '0';
+                this.previousOperand = '';
+                this.operation = undefined;
+                this.updateDisplay();
+            }
+
+            delete() {
+                if (this.currentOperand === '0') return;
+                this.currentOperand = this.currentOperand.toString().slice(0, -1);
+                if (this.currentOperand === '') this.currentOperand = '0';
+                this.updateDisplay();
+            }
+
+            appendNumber(number) {
+                if (number === '.' && this.currentOperand.includes('.')) return;
+                if (this.currentOperand === '0' && number !== '.') {
+                    this.currentOperand = number.toString();
+                } else {
+                    this.currentOperand = this.currentOperand.toString() + number.toString();
+                }
+                this.updateDisplay();
+            }
+
+            chooseOperation(operation) {
+                if (this.currentOperand === '') return;
+                if (this.previousOperand !== '') {
+                    this.compute();
+                }
+                this.operation = operation;
+                this.previousOperand = this.currentOperand;
+                this.currentOperand = '';
+                this.updateDisplay();
+            }
+
+            compute() {
+                let computation;
+                const prev = parseFloat(this.previousOperand);
+                const current = parseFloat(this.currentOperand);
+                if (isNaN(prev) || isNaN(current)) return;
+                
+                switch (this.operation) {
+                    case '+':
+                        computation = prev + current;
+                        break;
+                    case '-':
+                        computation = prev - current;
+                        break;
+                    case '*':
+                        computation = prev * current;
+                        break;
+                    case '÷':
+                        computation = prev / current;
+                        break;
+                    default:
+                        return;
+                }
+                this.currentOperand = computation;
+                this.operation = undefined;
+                this.previousOperand = '';
+                this.updateDisplay();
+            }
+
+            getDisplayNumber(number) {
+                const stringNumber = number.toString();
+                const integerDigits = parseFloat(stringNumber.split('.')[0]);
+                const decimalDigits = stringNumber.split('.')[1];
+                let integerDisplay;
+                if (isNaN(integerDigits)) {
+                    integerDisplay = '';
+                } else {
+                    integerDisplay = integerDigits.toLocaleString('id-ID', { maximumFractionDigits: 0 });
+                }
+                if (decimalDigits != null) {
+                    return `${integerDisplay},${decimalDigits}`;
+                } else {
+                    return integerDisplay;
+                }
+            }
+
+            updateDisplay() {
+                this.currentOperandTextElement.innerText = this.getDisplayNumber(this.currentOperand);
+                if (this.operation != null) {
+                    this.previousOperandTextElement.innerText = 
+                        `${this.getDisplayNumber(this.previousOperand)} ${this.operation}`;
+                } else {
+                    this.previousOperandTextElement.innerText = '';
+                }
+            }
+
+            // ==========================================
+            // BAGIAN KHUSUS: FITUR KECV
+            // Anda bisa mengubah logika di sini nanti
+            // ==========================================
+            runKecvFeature() {
+                // Contoh logika sederhana:
+                // Jika layar kosong, beri pesan error.
+                // Jika ada angka, lakukan sesuatu dengan angka tersebut.
+                
+                const val = parseFloat(this.currentOperand);
+
+                if (isNaN(val)) {
+                    showToast("KECV: Masukkan angka dulu!");
+                    return;
+                }
+
+                // --- GANTI LOGIKA DI BAWAH INI SESUAI KEBUTUHAN ANDA ---
+                // Misal: Kecv itu menghitung kuadrat, atau konversi, dll.
+                // Di sini saya buat contoh: Menampilkan pesan dengan nilai yang ada.
+                
+                const hasilKecv = val * 2; // Contoh fungsi: kali 2
+                
+                showToast(`KECV Aktif! Hasil: ${hasilKecv}`);
+                console.log("Logika KECV dijalankan dengan input:", val);
+                
+                // Jika ingin hasilnya muncul di kalkulator:
+                // this.currentOperand = hasilKecv;
+                // this.updateDisplay();
+                // -------------------------------------------------------
+            }
+        }
+
+        // Inisialisasi Kalkulator
+        const previousOperandTextElement = document.getElementById('previous-operand');
+        const currentOperandTextElement = document.getElementById('current-operand');
+        
+        const calculator = new Calculator(previousOperandTextElement, currentOperandTextElement);
+
+        // Fungsi bantuan untuk menampilkan pesan (Toast) pengganti Alert
+        function showToast(message) {
+            const toast = document.getElementById("toast");
+            toast.innerText = message;
+            toast.className = "toast show";
+            setTimeout(function(){ 
+                toast.className = toast.className.replace("show", ""); 
+            }, 3000);
+        }
+
+        // Support Keyboard
+        document.addEventListener('keydown', (e) => {
+            if ((e.key >= 0 && e.key <= 9) || e.key === '.') calculator.appendNumber(e.key);
+            if (e.key === '=' || e.key === 'Enter') calculator.compute();
+            if (e.key === 'Backspace') calculator.delete();
+            if (e.key === 'Escape') calculator.clear();
+            if (e.key === '+' || e.key === '-' || e.key === '*' || e.key === '/') calculator.chooseOperation(e.key);
+        });
+
+    </script>
+</body>
+</html>
